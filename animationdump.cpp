@@ -24,6 +24,33 @@ static QImage::Format preferredFormat(QImage::Format fmt)
     }
 }
 
+static QString describeColorProfile(const QColorSpace &cs)
+{
+    if (!cs.isValid()) {
+        return QString();
+    }
+
+    QString name = cs.description();
+    const QMetaEnum metaEnum_transfer = QMetaEnum::fromType<QColorSpace::TransferFunction>();
+    const QMetaEnum metaEnum_primaries = QMetaEnum::fromType<QColorSpace::Primaries>();
+
+    switch (cs.colorModel()) {
+    case QColorSpace::ColorModel::Rgb:
+        name += QString("(") + QString::fromLatin1(metaEnum_primaries.valueToKey((quint64)cs.primaries())) + '/'
+            + QString::fromLatin1(metaEnum_transfer.valueToKey((quint64)cs.transferFunction())) + ')';
+        break;
+    case QColorSpace::ColorModel::Gray:
+        name += QString("(gray/") + QString::fromLatin1(metaEnum_transfer.valueToKey((quint64)cs.transferFunction())) + ')';
+        break;
+    case QColorSpace::ColorModel::Cmyk:
+        name += "(CMYK)";
+        break;
+    default:
+        break;
+    }
+    return name;
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -153,8 +180,8 @@ int main(int argc, char **argv)
         int duration = reader.nextImageDelay();
         current_image_number = reader.currentImageNumber();
 
-        out << img.width() << 'x' << img.height() << " " << formatToString(img.format()) << " " << duration << "ms\tsequence=" << current_image_number
-            << "\tdecoding=" << mselapsed << "ms\n";
+        out << img.width() << 'x' << img.height() << " " << formatToString(img.format()) << " " << duration << "ms\tsequence=" << current_image_number << '\t'
+            << describeColorProfile(img.colorSpace()) << "\tdecoding=" << mselapsed << "ms\n";
 
         if (animation_supported) {
             if (image_count == 0) { // unknown number of frames
